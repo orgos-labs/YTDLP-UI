@@ -1,0 +1,5 @@
+# Same line endings everywhere, so files don't look changed on another system.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
