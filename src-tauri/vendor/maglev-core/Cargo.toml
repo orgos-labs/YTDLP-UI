@@ -1,0 +1,74 @@
+[package]
+name = "maglev-core"
+version = "0.1.0"
+edition = "2021"
+authors = ["Maglev Team"]
+description = "Native BitTorrent engine for Maglev powered by librqbit"
+license = "GPL-3.0-only"
+repository = "https://github.com/Kaos599/Maglev"
+
+[lib]
+name = "maglev_core"
+crate-type = ["rlib"]
+
+[dependencies]
+# default-features = false drops `default-tls` (native-tls / OpenSSL, which does not exist on Android)
+# and `http-api-client`. `rust-tls` selects reqwest/rustls and the `ring` SHA-1 backend.
+# `http-api`, `webui` and `upnp-serve-adapter` stay off, so no embedded web server or web UI is built.
+librqbit = { version = "=9.1.0", default-features = false, features = ["rust-tls"] }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "net", "io-util", "macros"] }
+# `StreamExt::next` for the DHT peer stream (`BoxStream`). librqbit already depends on futures 0.3.
+futures = { version = "0.3", default-features = false, features = ["std"] }
+jni = { version = "0.21", default-features = false, optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Stay on 0.12: parking_lot_core 0.10 (pulled in by parking_lot 0.13) tries the futex_time64 syscall first on
+# 32-bit ARM and expects ENOSYS when the kernel lacks it. Android 7 to 10 instead kill the app through seccomp
+# (SIGSYS, "disallowed arm system call 422"), so the armeabi-v7a build crashed at launch on those phones.
+parking_lot = "0.12"
+bytes = "1"
+tracing = "0.1"
+# URL downloads. Same major as the reqwest librqbit pulls in, so cargo
+# resolves one copy. `rustls` (already on through librqbit), `socks` (proxy, also on through librqbit) and `http2`
+# are selected; `Response::chunk` needs no feature. The rustls-platform-verifier patch below applies to this copy too.
+# `http2` is for hosts that refuse HTTP/1.1 (some CDNs answer 403 to it and serve only HTTP/2): downloads start over
+# HTTP/1.1 and ask such a host again over HTTP/2 (`http_dl::client`). Features unify, so librqbit's own client offers
+# h2 and http/1.1 (ALPN) too and lets the server pick.
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "socks", "http2"] }
+# statvfs for the free-space check of URL downloads (no helper existed). Already in the graph through tokio and librqbit.
+libc = "0.2"
+# HLS and DASH downloads. `roxmltree` parses the MPD: read-only, no unsafe, no
+# dependencies, MIT/Apache-2.0. `aes` + `cbc` (RustCrypto, MIT/Apache-2.0) decrypt HLS METHOD=AES-128 segments;
+# `cbc` needs `alloc` for the `*_vec_mut` helpers. Versions are pinned exactly (cipher 0.4 generation).
+roxmltree = "=0.21.2"
+aes = "=0.8.4"
+cbc = { version = "=0.1.2", features = ["alloc"] }
+# The browser's ad blocker (Brave's adblock-rust, MPL-2.0). `single-thread`, a default feature, makes the engine
+# neither Send nor Sync, and WebView checks requests on several threads, so the defaults are off and the two other
+# default features are named again: without them domain parsing and regex matching change without a word.
+# `css-validation` is off by default and is what parses `:has-text(..)`, `:remove()` and the other procedural
+# operators; without it every such rule is read as plain CSS, which a page ignores.
+# https://docs.rs/crate/adblock/0.13.6/features
+adblock = { version = "=0.13.6", optional = true, default-features = false, features = ["embedded-domain-resolver", "full-regex-handling", "css-validation"] }
+# One pointer swap for the engine pages read. Already in the graph through librqbit.
+arc-swap = "1"
+# MP3 for "save sound as MP3". Android lists MP3 as decode-only, so the encoder is LAME (LGPL-2.0-or-later), compiled
+# from its own C source into this library by the `cc` build step in the same NDK run as everything else. Static: the
+# source is public and the licence page in About names it. Pinned exactly: this crate vendors LAME 4.0.
+mp3lame-sys = "=0.2.0"
+# SHA-1 for checking another app's files while they are copied (`takeover.rs`). The same wrapper librqbit hashes pieces
+# with, already in the graph; its backend feature is chosen by librqbit's `rust-tls`, so none is named here.
+sha1w = { package = "librqbit-sha1-wrapper", version = "=9.1.0", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+# Only to build librqbit's connect errors in the reachability tests (`peer_diag.rs`); both are already in the tree.
+librqbit-dualstack-sockets = "0.7"
+librqbit-utp = "0.7"
+
+[features]
+default = []
+jni-bridge = ["dep:jni", "ad-filters"]
+ad-filters = ["dep:adblock"]
