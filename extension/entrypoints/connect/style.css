@@ -1,0 +1,9 @@
+:root { color-scheme: dark light; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+body { margin: 0; background: light-dark(#f6f5f1, #171816); color: light-dark(#1c1d1a, #edece6); }
+main { max-width: 34rem; margin: 14vh auto; padding: 0 1.5rem; }
+h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 0.5rem; }
+ol { padding-left: 1.25rem; margin: 1.5rem 0; }
+li { margin: 0.4rem 0; }
+button { font: inherit; font-weight: 600; padding: 0.5rem 1.25rem; border: 0; border-radius: 6px; background: light-dark(#bf3f17, #f2703c); color: light-dark(#fff, #1b1c19); cursor: pointer; }
+button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+#link { color: light-dark(#5f6058, #a3a399); font-size: 0.85rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

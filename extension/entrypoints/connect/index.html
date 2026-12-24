@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Connect to yt-dlp UI</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Connect this browser to yt-dlp UI</h1>
+      <p id="why">The link wasn't sent, because this browser can't reach the app yet.</p>
+      <ol>
+        <li>Open yt-dlp UI. If you don't have it, install it first.</li>
+        <li>Go to <strong>Settings</strong>, then <strong>Browser extension</strong>.</li>
+        <li>Press <strong>Connect</strong>, then come back here.</li>
+      </ol>
+      <button id="retry">Send the link again</button>
+      <p id="link"></p>
+      <p id="status" role="status"></p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
